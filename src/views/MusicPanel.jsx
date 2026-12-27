@@ -73,7 +73,7 @@ export default function MusicPanel({ gym, user, onGymUpdated }) {
     const { error: err } = await supabase.from('gyms').update(fields).eq('id', gym.id);
     if (err) {
       if (err.code === 'PGRST204' || /music_|column|schema cache/i.test(err.message || '')) {
-        throw new Error('A music database update has not been run yet in Supabase — run the latest music migration file (006) in the SQL Editor, then try again.');
+        throw new Error('Music isn’t available for your gym yet — contact IronBoard to switch it on.');
       }
       throw new Error('Could not save the music setting. Try again.');
     }
@@ -254,7 +254,7 @@ export default function MusicPanel({ gym, user, onGymUpdated }) {
 
       {migrationMissing && (
         <p className="text-sm text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
-          Music isn’t set up in the database yet — run the latest music migration file (006) in Supabase → SQL Editor, then come back here. Nothing will save until then.
+          Music isn’t available for your gym yet — contact IronBoard to switch it on.
         </p>
       )}
 

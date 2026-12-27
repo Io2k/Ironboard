@@ -242,7 +242,7 @@ export default function DisplayView({ code }) {
             </div>
           )}
           <div>
-            <h1 className="font-bold text-2xl tracking-wide" style={{ color: accent }}>{gym.name} LIVE LEADERBOARD</h1>
+            <h1 className="font-bold text-xl sm:text-2xl tracking-wide leading-tight" style={{ color: accent }}>{gym.name} LIVE LEADERBOARD</h1>
             <p className="text-xs text-slate-400 uppercase tracking-widest">Bench Press • Squats • Deadlifts</p>
           </div>
         </div>
@@ -254,7 +254,7 @@ export default function DisplayView({ code }) {
         </div>
       </header>
 
-      <main className="flex-1 p-8 max-w-7xl mx-auto w-full flex flex-col justify-center">
+      <main className="flex-1 p-4 sm:p-8 max-w-7xl mx-auto w-full flex flex-col justify-center">
         {screen === 'live' && (
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-400 mb-4">Live lift feed</h2>
@@ -385,7 +385,7 @@ export default function DisplayView({ code }) {
       )}
 
       <footer className="border-t border-slate-800 px-6 py-3 flex items-center justify-between text-xs text-slate-400">
-        <span>{gym.name} • IronBoard Kiosk</span>
+        <span>{gym.name} • powered by IronBoard{gym.code ? ` • Join with code ${gym.code}` : ''}</span>
         <span>
           {screen === 'live' ? 'Live feed'
             : screen === 'best' ? 'Best lifts'

@@ -69,7 +69,7 @@ export default function OwnerView({ user }) {
       try {
         finalLogoUrl = await uploadLogoFile(pendingLogoFile, `pending/${user.id}`);
       } catch {
-        setError('Logo upload failed — the gym-logos storage bucket may not be set up yet (run migration 003 in Supabase), or try pasting an image URL instead.');
+        setError('Logo upload failed — try again, or paste an image URL instead.');
         setBusy(false);
         return;
       }
@@ -130,7 +130,7 @@ export default function OwnerView({ user }) {
       setEditLogoUrl(url);
       setEditMessage('Logo uploaded — tap Save changes to use it.');
     } catch {
-      setError('Logo upload failed — the gym-logos storage bucket may not be set up yet (run migration 003 in Supabase), or paste an image URL instead.');
+      setError('Logo upload failed — try again, or paste an image URL instead.');
     } finally {
       setUploading(false);
     }
@@ -178,7 +178,7 @@ export default function OwnerView({ user }) {
         {!gym ? (
           <form onSubmit={handleCreate} className="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl space-y-4">
             <h2 className="text-2xl font-bold">Set up your gym</h2>
-            <p className="text-sm text-slate-400">Members will join with the code your gym gets. You can print it or post it at the front desk.</p>
+            <p className="text-sm text-slate-400">Three steps: 1) name your gym, 2) get your join code and QR poster for the front desk, 3) open your gym screen link on any TV or monitor. Members scan, sign up, and their lifts appear on the board — plus monthly giveaway entries and local sponsor ads rotate automatically.</p>
             <div>
               <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">Gym name</label>
               <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. REPS Gym" required />
@@ -188,7 +188,7 @@ export default function OwnerView({ user }) {
               <input type="file" accept="image/*" onChange={(e) => setPendingLogoFile(e.target.files?.[0] || null)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-semibold" />
               {pendingLogoFile && <p className="text-xs text-slate-400 mt-1">Selected: {pendingLogoFile.name}</p>}
-              <p className="text-xs text-slate-500 mt-1">Or paste an image URL below instead. Upload needs the gym-logos storage bucket (migration 003).</p>
+              <p className="text-xs text-slate-500 mt-1">Or paste an image URL below instead.</p>
             </div>
             <div>
               <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">Logo image URL (optional)</label>
@@ -221,7 +221,7 @@ export default function OwnerView({ user }) {
                 <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">Logo — upload a file</label>
                 <input type="file" accept="image/*" onChange={(e) => handleEditLogoUpload(e.target.files?.[0])}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-semibold" />
-                <p className="text-xs text-slate-500 mt-1">Upload needs the gym-logos storage bucket (migration 003). Or paste an image URL below instead.</p>
+                <p className="text-xs text-slate-500 mt-1">Or paste an image URL below instead.</p>
               </div>
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">Logo image URL</label>
@@ -299,7 +299,7 @@ export default function OwnerView({ user }) {
               <h2 className="text-xl font-bold mb-1 flex items-center gap-2">
                 <Megaphone className="w-5 h-5 text-amber-500" /> Ads on your board ({ads.length})
               </h2>
-              <p className="text-xs text-slate-400 mb-4">Ads are added by the IronBoard admin. Want a local business on your board? Tell Ian and he&apos;ll add it.</p>
+              <p className="text-xs text-slate-400 mb-4">Local sponsor ads rotate on your gym screen between the leaderboards. Want a local business on your board? Contact IronBoard and we&apos;ll add it.</p>
               {ads.length === 0 ? (
                 <p className="text-sm text-slate-400">No ads on your board yet.</p>
               ) : (

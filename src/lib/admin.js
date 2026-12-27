@@ -14,7 +14,7 @@ export function monthKey(d = new Date()) {
 }
 
 export function todayKey(d = new Date()) {
-  return d.toISOString().split('T')[0];
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // local date, not UTC
 }
 
 // Days since the start of the current month, for "new this month" cut-offs.

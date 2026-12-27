@@ -100,7 +100,7 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
       exercise,
       weight: Number(weight),
       reps: Number(reps),
-      date: new Date().toISOString().split('T')[0],
+      date: todayKey(),
       share_with_gym: shareWithGym,
     });
     if (error) {
@@ -148,7 +148,7 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
       return;
     }
     if (!data || data.length === 0) {
-      setError('Could not delete that lift — the delete rule has not been set up in Supabase yet (migration 002).');
+      setError('That lift could not be deleted. Try again, or contact IronBoard if it keeps happening.');
       return;
     }
     await loadFeed();
@@ -250,12 +250,12 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
               </div>
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">Weight (lbs)</label>
-                <input type="number" placeholder="e.g. 315" value={weight} onChange={(e) => setWeight(e.target.value)}
+                <input type="number" min="1" max="2000" inputMode="decimal" placeholder="e.g. 315" value={weight} onChange={(e) => setWeight(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 focus:outline-none focus:border-amber-500" />
               </div>
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">Reps</label>
-                <input type="number" placeholder="1" value={reps} onChange={(e) => setReps(e.target.value)}
+                <input type="number" min="1" max="100" inputMode="numeric" placeholder="1" value={reps} onChange={(e) => setReps(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 focus:outline-none focus:border-amber-500" />
               </div>
               <div className="flex items-center space-x-3 pt-2">

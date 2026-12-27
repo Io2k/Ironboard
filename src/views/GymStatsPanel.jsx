@@ -25,7 +25,7 @@ export default function GymStatsPanel({ gym }) {
       supabase.from('giveaway_entries').select('user_id, entry_date').eq('gym_id', gym.id).gte('entry_date', monthStart),
     ]);
     if (!profiles || !workouts) {
-      setError('Could not load stats — the new tables may not be set up yet (run migration 004 in Supabase).');
+      setError('Could not load stats right now. Try again in a moment.');
       setLoading(false);
       return;
     }

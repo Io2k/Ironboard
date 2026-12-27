@@ -59,6 +59,22 @@ export default function AuthView({ initialCode = '', initialMode = 'signin', onD
     }
   }
 
+  async function handleReset() {
+    setError('');
+    setNotice('');
+    if (!email.trim()) { setError('Type your email above first, then tap the reset link.'); return; }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+      if (error) throw error;
+      setNotice('Reset link sent — check your email, then sign in with your new password.');
+    } catch (err) {
+      setError(err.message || 'Could not send a reset link. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleProfile(e) {
     e.preventDefault();
     setError('');
@@ -175,9 +191,24 @@ export default function AuthView({ initialCode = '', initialMode = 'signin', onD
                 <>Already have an account? <button type="button" className="text-amber-400 font-semibold" onClick={() => setMode('signin')}>Sign in</button></>
               )}
             </p>
-            <p className="text-center text-xs text-slate-500">
-              Own a gym? <a className="text-amber-400" href="/owner">Set up your gym</a>
-            </p>
+            {mode === 'signin' && (
+              <p className="text-center text-sm text-slate-400">
+                Forgot your password?{' '}
+                <button type="button" className="text-amber-400 font-semibold" disabled={busy} onClick={handleReset}>Email me a reset link</button>
+              </p>
+            )}
+            <div className="border-t border-slate-800 pt-4 space-y-2 text-center">
+              <p className="text-xs text-slate-400 leading-relaxed">
+                IronBoard turns your gym TV into a live leaderboard: members log bench, squat, and
+                deadlift PRs from their phone, best lifts and monthly giveaway winners rotate on
+                screen, and local sponsor ads fill the breaks.
+              </p>
+              <p className="text-sm">
+                <a className="text-amber-400 font-semibold" href="/display/TEST-C4DE" target="_blank" rel="noreferrer">See a live demo board</a>
+                <span className="text-slate-500"> · </span>
+                <a className="text-amber-400 font-semibold" href="/owner">Own a gym? Set it up</a>
+              </p>
+            </div>
           </form>
         )}
       </div>
