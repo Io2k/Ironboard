@@ -300,8 +300,8 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
 
       <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
         {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl self-start h-fit lg:sticky lg:top-24">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <Flame className="w-5 h-5 text-amber-500" /> Log Personal Record
             </h2>
@@ -357,7 +357,7 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
             )}
           </div>
 
-          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl self-start">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <Trophy className="w-5 h-5 text-amber-500" /> At {gym?.name || 'your gym'}
             </h2>
