@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Settings, ArrowLeft, Search, Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { getGymByCode } from '../lib/gym';
+import { getGymByCode, normalizeJoinCode, clearStoredJoinCode } from '../lib/gym';
 
 // My Gym (member app): switch to a gym that already exists, by its code.
 // This page never creates a gym — gyms are created on the separate owner
 // page at /owner, which is not linked from the member app.
-export default function MyGymView({ user, profile, gym }) {
-  const [code, setCode] = useState('');
+export default function MyGymView({ user, profile, gym, initialCode = '' }) {
+  const [code, setCode] = useState(normalizeJoinCode(initialCode));
   const [found, setFound] = useState(null);
   const [looking, setLooking] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -28,6 +28,7 @@ export default function MyGymView({ user, profile, gym }) {
         return;
       }
       if (gym && g.id === gym.id) {
+        clearStoredJoinCode();
         setMessage(`You're already a member of ${g.name}.`);
         return;
       }
@@ -52,6 +53,7 @@ export default function MyGymView({ user, profile, gym }) {
       setError('Could not switch gyms. Try again.');
       return;
     }
+    clearStoredJoinCode();
     // Reload the member app so it loads the new gym and its feed.
     window.location.href = '/';
   }

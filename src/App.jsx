@@ -6,10 +6,12 @@ import MyGymView from './views/MyGymView';
 import OwnerView from './views/OwnerView';
 import AdminView from './views/AdminView';
 import DisplayView from './views/DisplayView';
+import { captureJoinCode, storedJoinCode, clearStoredJoinCode, normalizeJoinCode } from './lib/gym';
 
 // IronBoard, split into two apps sharing one Supabase backend.
 //   /                  member app (sign in, log lifts, gym feed)
-//   /join?code=XXXX   member sign-up with a gym code filled in (QR links land here)
+//   /?join=XXXX       member sign-up with a gym code filled in (QR/deep links land here)
+//   /join/XXXX        same deep link, path form (/join?code=XXXX legacy form also works)
 //   /my-gym           member: switch to a gym that already exists, by code
 //   /owner            gym owner setup: create/edit a gym, get its code + QR
 //   /admin            Ian's console: all gyms, stats, board ads, giveaways
@@ -19,11 +21,13 @@ function parseRoute() {
   const params = new URLSearchParams(window.location.search);
   const displayMatch = path.match(/^\/display\/([^/]+)\/?$/);
   if (displayMatch) return { view: 'display', code: decodeURIComponent(displayMatch[1]) };
-  if (path === '/join') return { view: 'auth', code: params.get('code') || '' };
+  const joinMatch = path.match(/^\/join\/([^/]+)\/?$/);
+  if (joinMatch) return { view: 'member', code: decodeURIComponent(joinMatch[1]) };
+  if (path === '/join') return { view: 'member', code: params.get('code') || params.get('join') || '' };
   if (path === '/my-gym') return { view: 'mygym' };
   if (path === '/owner') return { view: 'owner' };
   if (path === '/admin') return { view: 'admin' };
-  return { view: 'member' };
+  return { view: 'member', code: params.get('join') || params.get('code') || '' };
 }
 
 export default function App() {
@@ -32,6 +36,9 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [gym, setGym] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Join code from a deep link, persisted so it survives signup and the
+  // email-confirmation return trip (which lands back on / with no code).
+  const [pendingCode, setPendingCode] = useState(() => captureJoinCode(route.code) || storedJoinCode());
 
   const loadSession = useCallback(async () => {
     setLoading(true);
@@ -84,17 +91,38 @@ export default function App() {
 
   if (route.view === 'mygym') {
     if (loading) return <LoadingScreen />;
-    if (!session) return <AuthView onDone={loadSession} />;
-    if (!profile) return <AuthView initialMode="profile" onDone={loadSession} />;
-    return <MyGymView user={session.user} profile={profile} gym={gym} />;
+    if (!session) return <AuthView initialCode={pendingCode} onDone={loadSession} />;
+    if (!profile) return <AuthView initialCode={pendingCode} initialMode="profile" onDone={loadSession} />;
+    return <MyGymView user={session.user} profile={profile} gym={gym} initialCode={pendingCode} />;
   }
 
-  // Member app (and /join).
+  // Member app (and join deep links). The code prefills the profile form;
+  // joining is one explicit tap there, never silent.
   if (loading) return <LoadingScreen />;
-  if (!session) return <AuthView initialCode={route.code || ''} onDone={loadSession} />;
-  if (!profile) return <AuthView initialCode={route.code || ''} initialMode="profile" onDone={loadSession} />;
-  if (!gym) return <AuthView initialCode={route.code || ''} initialMode="profile" onDone={loadSession} />;
-  return <MemberView user={session.user} profile={profile} gym={gym} onSignOut={handleSignOut} />;
+  if (!session) return <AuthView initialCode={pendingCode} onDone={loadSession} />;
+  if (!profile) return <AuthView initialCode={pendingCode} initialMode="profile" onDone={loadSession} />;
+  if (!gym) return <AuthView initialCode={pendingCode} initialMode="profile" existingProfile={profile} onDone={loadSession} />;
+  // Already in a gym: a deep link for a different gym never switches silently.
+  const otherCode = pendingCode && normalizeJoinCode(gym.code) !== pendingCode ? pendingCode : '';
+  if (pendingCode && !otherCode) clearStoredJoinCode();
+  return (
+    <>
+      {otherCode && (
+        <div className="bg-amber-500/10 border-b border-amber-500/30 text-amber-200 px-6 py-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-2 justify-center font-sans">
+          <span>That link was for gym code <strong>{otherCode}</strong> — you&apos;re already in {gym.name}, so nothing changed.</span>
+          <a href="/my-gym" className="font-semibold underline">Switch gyms</a>
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={() => { clearStoredJoinCode(); setPendingCode(''); }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      <MemberView user={session.user} profile={profile} gym={gym} onSignOut={handleSignOut} />
+    </>
+  );
 }
 
 function LoadingScreen() {

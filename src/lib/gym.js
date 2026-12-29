@@ -25,8 +25,32 @@ export async function getGymByCode(code) {
 }
 
 // The URL a member opens (or scans from a QR code) to join a gym.
+// The code rides in the query string and is captured into localStorage on
+// landing, so it survives signup + email-confirmation round trips.
 export function joinUrl(code) {
-  return `${window.location.origin}/join?code=${encodeURIComponent(code)}`;
+  return `${window.location.origin}/?join=${encodeURIComponent(normalizeJoinCode(code))}`;
+}
+
+export function normalizeJoinCode(code) {
+  return (code || '').trim().toUpperCase();
+}
+
+const JOIN_CODE_KEY = 'ironboard-join-code';
+
+// Remember a join code from a deep link / QR scan until it is used or dismissed.
+export function captureJoinCode(code) {
+  const clean = normalizeJoinCode(code);
+  if (!clean) return '';
+  try { window.localStorage.setItem(JOIN_CODE_KEY, clean); } catch { /* private mode */ }
+  return clean;
+}
+
+export function storedJoinCode() {
+  try { return normalizeJoinCode(window.localStorage.getItem(JOIN_CODE_KEY)); } catch { return ''; }
+}
+
+export function clearStoredJoinCode() {
+  try { window.localStorage.removeItem(JOIN_CODE_KEY); } catch { /* ignore */ }
 }
 
 // The public display URL for a gym's wall monitor.

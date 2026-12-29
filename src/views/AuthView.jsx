@@ -1,34 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dumbbell, LogIn, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { getGymByCode } from '../lib/gym';
+import { getGymByCode, normalizeJoinCode, captureJoinCode, clearStoredJoinCode } from '../lib/gym';
 
 // Sign in / sign up with email + password, then finish the member profile:
 // display name, gender (for the male/female best-lift boards) and gym code.
-export default function AuthView({ initialCode = '', initialMode = 'signin', onDone }) {
+export default function AuthView({ initialCode = '', initialMode = 'signin', existingProfile = null, onDone }) {
   const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'profile'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [gender, setGender] = useState('male');
-  const [gymCode, setGymCode] = useState(initialCode);
+  const [displayName, setDisplayName] = useState(existingProfile?.display_name || '');
+  const [gender, setGender] = useState(existingProfile?.gender || 'male');
+  const [gymCode, setGymCode] = useState(normalizeJoinCode(initialCode));
   const [gymPreview, setGymPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  async function checkCode(code) {
+  async function checkCode(code, { clearIfInvalid = false } = {}) {
     setGymPreview(null);
     if (!code.trim()) return;
     try {
       const gym = await getGymByCode(code);
       setGymPreview(gym);
-      if (!gym) setError('No gym uses that code. Check it and try again.');
-      else setError('');
+      if (!gym) {
+        setError('No gym uses that code. Check it and try again.');
+        if (clearIfInvalid) clearStoredJoinCode();
+      } else {
+        setError('');
+        captureJoinCode(code);
+      }
     } catch (e) {
       setError('Could not look up that gym code. Try again.');
     }
   }
+
+  // Deep-link code: validate on landing so the member sees which gym they
+  // are joining (or a plain error) before creating an account. An invalid
+  // code never blocks signup — it just isn't carried forward.
+  useEffect(() => {
+    if (initialCode) checkCode(initialCode, { clearIfInvalid: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleAuth(e) {
     e.preventDefault();
@@ -41,6 +54,7 @@ export default function AuthView({ initialCode = '', initialMode = 'signin', onD
         if (error) throw error;
         onDone();
       } else {
+        if (gymCode.trim()) captureJoinCode(gymCode);
         const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
         // If the project asks members to confirm their email, there is no
@@ -94,6 +108,7 @@ export default function AuthView({ initialCode = '', initialMode = 'signin', onD
         gym_id: gym.id,
       });
       if (error) throw error;
+      clearStoredJoinCode();
       onDone();
     } catch (err) {
       setError(err.message || 'Could not save your profile. Try again.');
@@ -175,7 +190,10 @@ export default function AuthView({ initialCode = '', initialMode = 'signin', onD
             {mode === 'signup' && (
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1 font-semibold">Gym code (you can add it after too)</label>
-                <input className={inputCls} value={gymCode} onChange={(e) => setGymCode(e.target.value.toUpperCase())} placeholder="e.g. REPS-4K2D" />
+                <input className={inputCls} value={gymCode} onChange={(e) => setGymCode(e.target.value.toUpperCase())} onBlur={(e) => checkCode(e.target.value)} placeholder="e.g. REPS-4K2D" />
+                {gymPreview && (
+                  <p className="text-xs text-emerald-400 mt-1">Joining {gymPreview.name} after you sign up</p>
+                )}
               </div>
             )}
             {error && <p className="text-sm text-red-400">{error}</p>}
@@ -204,7 +222,7 @@ export default function AuthView({ initialCode = '', initialMode = 'signin', onD
                 screen, and local sponsor ads fill the breaks.
               </p>
               <p className="text-sm">
-                <a className="text-amber-400 font-semibold" href="/display/TEST-C4DE" target="_blank" rel="noreferrer">See a live demo board</a>
+                <a className="text-amber-400 font-semibold" href="/display/GOLD-3URS" target="_blank" rel="noreferrer">See a live demo board</a>
                 <span className="text-slate-500"> · </span>
                 <a className="text-amber-400 font-semibold" href="/owner">Own a gym? Set it up</a>
               </p>
