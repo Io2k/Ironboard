@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Dumbbell, Trophy, Settings, LogOut, Plus, Flame, QrCode, Trash2, Gift } from 'lucide-react';
+import { Dumbbell, Trophy, Settings, LogOut, Plus, Flame, QrCode, Trash2, Gift, ChevronDown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { monthKey, todayKey } from '../lib/admin';
 
@@ -23,6 +23,9 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
   // Monthly giveaway: 1 entry per day you log a lift, only while the gym
   // has it switched on (gyms.giveaway_enabled, migration 004).
   const [enteredToday, setEnteredToday] = useState(false);
+  // Collapsible lift groups: current week starts open, older starts closed.
+  const [openGroups, setOpenGroups] = useState({ gymWeek: true, gymOlder: false, myWeek: true, myOlder: false });
+  const toggleGroup = (key) => setOpenGroups((g) => ({ ...g, [key]: !g[key] }));
 
   // The gym owner can remove any lift in their gym (e.g. a wrong entry on the TV screen).
   const isGymOwner = gym?.owner_id === user.id;
@@ -202,6 +205,68 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
     );
   }
 
+  // Group lifts by local date: Today (always shown), This week (Mon-Sun,
+  // excluding today, starts open), Older (before Monday, starts closed).
+  function groupLifts(list) {
+    const today = todayKey();
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const mondayKey = todayKey(monday);
+    const groups = { today: [], week: [], older: [] };
+    (list || []).forEach((w) => {
+      const d = w.date || todayKey(new Date(w.created_at));
+      if (d >= today) groups.today.push(w);
+      else if (d >= mondayKey) groups.week.push(w);
+      else groups.older.push(w);
+    });
+    return groups;
+  }
+
+  function LiftGroup({ title, lifts, showGym, groupKey, alwaysOpen = false, emptyText }) {
+    const open = alwaysOpen || openGroups[groupKey];
+    return (
+      <div className="border border-slate-800 rounded-xl overflow-hidden">
+        {alwaysOpen ? (
+          <div className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-950/60">
+            <span className="font-bold text-slate-100">{title}</span>
+            <span className="text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-full px-2.5 py-1">{lifts.length}</span>
+          </div>
+        ) : (
+          <button type="button" onClick={() => toggleGroup(groupKey)} aria-expanded={open}
+            className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-950/60 hover:bg-slate-950 text-left">
+            <span className="font-bold text-slate-100 flex items-center gap-2">
+              <ChevronDown className={`w-5 h-5 text-amber-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+              {title}
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="text-xs text-slate-400">{open ? 'Tap to hide' : 'Tap to show'}</span>
+              <span className="text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 rounded-full px-2.5 py-1">{lifts.length}</span>
+            </span>
+          </button>
+        )}
+        {open && (
+          <div className="p-3 space-y-3">
+            {lifts.length === 0
+              ? <p className="text-slate-400 text-sm px-1 py-1">{emptyText}</p>
+              : lifts.map((w) => <LiftCard key={w.id} w={w} showGym={showGym} />)}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function GroupedLifts({ list, showGym, prefix, todayEmpty }) {
+    const g = groupLifts(list);
+    return (
+      <div className="space-y-3">
+        <LiftGroup title="Today" lifts={g.today} showGym={showGym} alwaysOpen emptyText={todayEmpty} />
+        {g.week.length > 0 && <LiftGroup title="This week" lifts={g.week} showGym={showGym} groupKey={`${prefix}Week`} />}
+        {g.older.length > 0 && <LiftGroup title="Older" lifts={g.older} showGym={showGym} groupKey={`${prefix}Older`} />}
+      </div>
+    );
+  }
+
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-6 py-4">
@@ -298,16 +363,12 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
             </h2>
             {loading ? (
               <p className="text-slate-400 text-sm">Loading lifts…</p>
-            ) : workouts.length === 0 ? (
-              <p className="text-slate-400 text-sm">No lifts logged yet. Log the first one and it will show up here — and on the gym screen.</p>
             ) : (
-              <div className="space-y-3">
-                {workouts
-                  // Your own lifts show here even if you kept them private,
-                  // so you can always delete one — other members only see shared lifts.
-                  .filter((w) => w.share_with_gym !== false || w.user_id === user.id)
-                  .map((w) => <LiftCard key={w.id} w={w} showGym={false} />)}
-              </div>
+              <GroupedLifts
+                list={workouts.filter((w) => w.share_with_gym !== false || w.user_id === user.id)}
+                showGym={false} prefix="gym"
+                todayEmpty="No lifts today yet. Log the first one and it will show up here — and on the gym screen."
+              />
             )}
           </div>
         </div>
@@ -319,12 +380,8 @@ export default function MemberView({ user, profile, gym, onSignOut }) {
           <p className="text-xs text-slate-400 mb-4">Your lifts from all your gyms — they stay with you if you switch gyms. Only lifts logged at a gym show on that gym&apos;s board.</p>
           {loading ? (
             <p className="text-slate-400 text-sm">Loading lifts…</p>
-          ) : myWorkouts.length === 0 ? (
-            <p className="text-slate-400 text-sm">No lifts logged yet.</p>
           ) : (
-            <div className="space-y-3">
-              {myWorkouts.map((w) => <LiftCard key={w.id} w={w} showGym />)}
-            </div>
+            <GroupedLifts list={myWorkouts} showGym prefix="my" todayEmpty="No lifts logged today yet." />
           )}
         </div>
       </main>
